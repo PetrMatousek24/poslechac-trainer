@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Procvičování poslechového testu</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #111827;
+      color: #f3f4f6;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 700px;
+      background: #1f2937;
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      margin-top: 0;
+      margin-bottom: 24px;
+      font-size: 2rem;
+      text-align: center;
+    }
+
+    .section {
+      margin-bottom: 24px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      font-size: 1rem;
+      background: #374151;
+      color: white;
+    }
+
+    .help {
+      margin-top: 8px;
+      color: #9ca3af;
+      font-size: 0.9rem;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    button {
+      flex: 1;
+      min-width: 140px;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #2563eb;
+      color: white;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.2s ease;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .current-track {
+      margin-top: 28px;
+      background: #111827;
+      padding: 20px;
+      border-radius: 14px;
+    }
+
+    .track-label {
+      font-size: 0.95rem;
+      color: #9ca3af;
+      margin-bottom: 10px;
+    }
+
+    .track-number {
+      font-size: 2rem;
+      font-weight: bold;
+      margin-bottom: 18px;
+    }
+
+    .details {
+      display: none;
+      margin-top: 16px;
+      border-top: 1px solid #374151;
+      padding-top: 16px;
+    }
+
+    .details p {
+      margin: 8px 0;
+      font-size: 1rem;
+    }
+
+    .error {
+      color: #f87171;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Procvičování poslechového testu</h1>
+
+    <div class="section">
+      <label for="rangeInput">Rozmezí skladeb</label>
+      <input
+        type="text"
+        id="rangeInput"
+        placeholder="Např. 1-5 7-12 14-17"
+      />
+      <div class="help">
+        Zadávej rozsahy oddělené mezerou. Audio soubory budou načítány ze složky <strong>skladby</strong>.
+      </div>
+    </div>
+
+    <div class="buttons">
+      <button id="randomBtn">Vybrat náhodnou skladbu</button>
+      <button id="showBtn" disabled>Ukázat informace</button>
+      <button id="nextBtn" disabled>Další skladba</button>
+    </div>
+
+    <div class="error" id="error"></div>
+
+    <div class="current-track" id="trackBox" style="display: none;">
+      <div class="track-label">Aktuální skladba</div>
+      <audio id="audioPlayer" controls style="width: 100%; margin-top: 10px;"></audio>
+
+      <div class="details" id="details">
+        <p><strong>Název:</strong> <span id="name"></span></p>
+        <p><strong>Autor:</strong> <span id="author"></span></p>
+        <p><strong>Sloh:</strong> <span id="style"></span></p>
+        <p><strong>Forma:</strong> <span id="form"></span></p>
+      </div>
+          </div>
+
+    <div style="margin-top: 24px;">
+      <button id="toggleTableBtn" style="width: 100%;">
+        Zobrazit veškeré info ke skladbám
+      </button>
+
+      <div id="tableContainer" style="display: none; margin-top: 20px; overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; background: #111827; border-radius: 12px; overflow: hidden;">
+          <thead>
+            <tr style="background: #374151;">
+              <th style="padding: 12px; border: 1px solid #4b5563;">#</th>
+              <th style="padding: 12px; border: 1px solid #4b5563;">Název</th>
+              <th style="padding: 12px; border: 1px solid #4b5563;">Autor</th>
+              <th style="padding: 12px; border: 1px solid #4b5563;">Sloh</th>
+              <th style="padding: 12px; border: 1px solid #4b5563;">Forma</th>
+            </tr>
+          </thead>
+          <tbody id="songsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+    </div>
+
+  <script>
+    const skladby = [
+      { id: 1, name: "Sweet Little Angel", author: "B.B. King", style: "Blues", form: "Bluesová dvanáctka, Bluesová píseň" },
+      { id: 2, name: "Whole Lotta Love", author: "Led Zeppelin", style: "Hard rock", form: "Rocková píseň" },
+      { id: 3, name: "All Along the Watchtower", author: "Jimi Hendrix", style: "Psychedelický rock", form: "Rocková píseň" },
+      { id: 4, name: "Variace na renesanční téma", author: "Vladimír Mišík", style: "Big beat / Rock", form: "Rocková balada" },
+      { id: 5, name: "No Woman No Cry", author: "Bob Marley", style: "Reggae", form: "Reggae píseň" },
+      { id: 6, name: "Anarchy in the UK", author: "Sex Pistols", style: "Punk rock", form: "Punková píseň" },
+      { id: 7, name: "Smells Like Teen Spirit", author: "Nirvana", style: "Grunge", form: "Rocková píseň" },
+      { id: 8, name: "Rosa na kolejích", author: "Wabi Daněk", style: "Folk / Trampská píseň", form: "Trampská píseň" },
+      { id: 9, name: "Dítě a kouzla – Kočičí duet", author: "Maurice Ravel", style: "Impresionismus", form: "Opera" },
+      { id: 10, name: "Koncert pro housle a orchestr e moll", author: "Felix Mendelssohn-Bartholdy", style: "Romantismus", form: "Instrumentální koncert" },
+      { id: 11, name: "Menuet", author: "Jan Křtitel Vaňhal", style: "Klasicismus", form: "Menuet" },
+      { id: 12, name: "Čarostřelec – Sbor myslivců", author: "Carl Maria von Weber", style: "Romantismus", form: "Sbor z opery" },
+      { id: 13, name: "Lazebník sevillský – Duet", author: "Gioacchino Rossini", style: "Klasicismus / Romantismus", form: "Opera / Duet" },
+      { id: 14, name: "Smyčcový kvartet e moll ‘Z mého života’", author: "Bedřich Smetana", style: "Romantismus", form: "Smyčcový kvartet" },
+      { id: 15, name: "Netopýr", author: "Johann Strauss ml.", style: "Romantismus", form: "Opereta" },
+      { id: 16, name: "Pět orchestrálních kusů", author: "Arnold Schoenberg", style: "Expresionismus / Moderna", form: "Orchestrální skladba" },
+      { id: 17, name: "Regina coeli", author: "Bohuslav Matěj Černohorský", style: "Baroko", form: "Duchovní moteto" },
+      { id: 18, name: "Ukázka Dixieland", author: "Neuvedeno", style: "Jazz (Dixieland)", form: "Jazzová skladba" },
+      { id: 19, name: "Notredamská mše – Kyrie", author: "Guillaume de Machaut", style: "Středověk (Ars nova)", form: "Mše" },
+      { id: 20, name: "Čtvero ročních období – Podzim", author: "Antonio Vivaldi", style: "Baroko", form: "Houslový koncert" }
+    ];
+
+    const rangeInput = document.getElementById("rangeInput");
+    const randomBtn = document.getElementById("randomBtn");
+    const showBtn = document.getElementById("showBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const toggleTableBtn = document.getElementById("toggleTableBtn");
+    const tableContainer = document.getElementById("tableContainer");
+    const songsTableBody = document.getElementById("songsTableBody");
+
+    const trackBox = document.getElementById("trackBox");
+    const details = document.getElementById("details");
+    const audioPlayer = document.getElementById("audioPlayer");
+
+    const nameEl = document.getElementById("name");
+    const authorEl = document.getElementById("author");
+    const styleEl = document.getElementById("style");
+    const formEl = document.getElementById("form");
+    const errorEl = document.getElementById("error");
+
+    let currentTrack = null;
+    let previousTrackId = null;
+
+    function parseRanges(input) {
+      const ranges = input.trim().split(/\s+/);
+      const ids = new Set();
+
+      for (const range of ranges) {
+        const match = range.match(/^(\d+)-(\d+)$/);
+
+        if (!match) {
+          return null;
+        }
+
+        let start = parseInt(match[1]);
+        let end = parseInt(match[2]);
+
+        if (start > end) {
+          [start, end] = [end, start];
+        }
+
+        for (let i = start; i <= end; i++) {
+          if (i >= 1 && i <= skladby.length) {
+            ids.add(i);
+          }
+        }
+      }
+
+      return [...ids];
+    }
+
+    function getRandomTrack() {
+      errorEl.textContent = "";
+
+      const ids = parseRanges(rangeInput.value);
+
+      if (!ids || ids.length === 0) {
+        errorEl.textContent = "Neplatné rozmezí skladeb.";
+        return;
+      }
+
+      let availableTracks = skladby.filter(track => ids.includes(track.id));
+
+      if (availableTracks.length > 1 && previousTrackId !== null) {
+        availableTracks = availableTracks.filter(track => track.id !== previousTrackId);
+      }
+
+      const randomIndex = Math.floor(Math.random() * availableTracks.length);
+      currentTrack = availableTracks[randomIndex];
+      previousTrackId = currentTrack.id;
+
+      trackBox.style.display = "block";
+      details.style.display = "none";
+
+      const fileNumber = String(currentTrack.id).padStart(2, "0");
+      audioPlayer.src = `skladby/${fileNumber}.mp3`;
+      audioPlayer.load();
+
+      nameEl.textContent = currentTrack.name;
+      authorEl.textContent = currentTrack.author;
+      styleEl.textContent = currentTrack.style;
+      formEl.textContent = currentTrack.form;
+
+      showBtn.disabled = false;
+      nextBtn.disabled = false;
+    }
+
+    randomBtn.addEventListener("click", getRandomTrack);
+
+    nextBtn.addEventListener("click", getRandomTrack);
+
+    showBtn.addEventListener("click", () => {
+      if (!currentTrack) return;
+      details.style.display = "block";
+    });
+
+    skladby.forEach(track => {
+      const row = document.createElement("tr");
+
+      row.innerHTML = `
+        <td style="padding: 10px; border: 1px solid #4b5563; text-align: center;">${track.id}</td>
+        <td style="padding: 10px; border: 1px solid #4b5563;">${track.name}</td>
+        <td style="padding: 10px; border: 1px solid #4b5563;">${track.author}</td>
+        <td style="padding: 10px; border: 1px solid #4b5563;">${track.style}</td>
+        <td style="padding: 10px; border: 1px solid #4b5563;">${track.form}</td>
+      `;
+
+      songsTableBody.appendChild(row);
+    });
+
+    toggleTableBtn.addEventListener("click", () => {
+      const isVisible = tableContainer.style.display === "block";
+
+      tableContainer.style.display = isVisible ? "none" : "block";
+
+      toggleTableBtn.textContent = isVisible
+        ? "Zobrazit veškeré info ke skladbám"
+        : "Skrýt tabulku skladeb";
+    });
+  </script>
+</body>
+</html>
