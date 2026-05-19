@@ -191,6 +191,23 @@
     </div>
 
   <script>
+    // =========================================
+    // SEZNAM VŠECH SKLADEB
+    // =========================================
+    //
+    // Každá skladba obsahuje:
+    // - id = číslo skladby
+    // - name = název díla
+    // - author = autor
+    // - style = hudební sloh
+    // - form = hudební forma
+    //
+    // Audio soubory se načítají ze složky:
+    // skladby/01.mp3
+    // skladby/02.mp3
+    // atd.
+    // =========================================
+
     const skladby = [
       { id: 1, name: "Sweet Little Angel", author: "B.B. King", style: "Blues", form: "Bluesová dvanáctka, Bluesová píseň" },
       { id: 2, name: "Whole Lotta Love", author: "Led Zeppelin", style: "Hard rock", form: "Rocková píseň" },
@@ -215,6 +232,11 @@
     ];
 
     const rangeInput = document.getElementById("rangeInput");
+
+    // Uchovává poslední zadaný rozsah.
+    // Pokud uživatel rozsah změní,
+    // váhy se resetují.
+    let lastRangeValue = "";
     const randomBtn = document.getElementById("randomBtn");
     const showBtn = document.getElementById("showBtn");
     const nextBtn = document.getElementById("nextBtn");
@@ -240,6 +262,17 @@
     skladby.forEach(track => {
       trackWeights[track.id] = 1;
     });
+
+    // =========================================
+    // FUNKCE PRO ZPRACOVÁNÍ ROZSAHŮ
+    // =========================================
+    //
+    // Převádí text typu:
+    // "1-5 7-10"
+    //
+    // na pole:
+    // [1,2,3,4,5,7,8,9,10]
+    // =========================================
 
     function parseRanges(input) {
       const ranges = input.trim().split(/\s+/);
@@ -269,10 +302,52 @@
       return [...ids];
     }
 
+    // =========================================
+    // VÝBĚR NÁHODNÉ SKLADBY
+    // =========================================
+    //
+    // Funguje pomocí vah.
+    //
+    // Každá skladba má určitou šanci.
+    // Pokud skladba dlouho nehrála,
+    // její váha roste.
+    //
+    // Po přehrání skladby:
+    // - její váha spadne na 0
+    // - ostatní skladby dostanou +1
+    //
+    // Díky tomu:
+    // - skladby nejsou úplně náhodné
+    // - ale ani předvídatelné
+    // - a rozložení je vyváženější
+    // =========================================
+
     function getRandomTrack() {
       errorEl.textContent = "";
 
-      const ids = parseRanges(rangeInput.value);
+      const currentRangeValue = rangeInput.value.trim();
+
+      // =========================================
+      // RESET VAH PŘI ZMĚNĚ ROZSAHU
+      // =========================================
+      //
+      // Pokud uživatel změní rozsah skladeb,
+      // všechny váhy se vrátí na 1.
+      //
+      // Díky tomu nový rozsah nezačne
+      // mít extrémní prioritu.
+      // =========================================
+
+      if (currentRangeValue !== lastRangeValue) {
+        skladby.forEach(track => {
+          trackWeights[track.id] = 1;
+        });
+
+        previousTrackId = null;
+        lastRangeValue = currentRangeValue;
+      }
+
+      const ids = parseRanges(currentRangeValue);
 
       if (!ids || ids.length === 0) {
         errorEl.textContent = "Neplatné rozmezí skladeb.";
@@ -307,7 +382,25 @@
       currentTrack = availableTracks[0];
       previousTrackId = currentTrack.id;
 
+      // =========================================
+      // AKTUALIZACE VAH
+      // =========================================
+      //
+      // Právě zahraná skladba:
+      // -> váha = 0
+      //
+      // Ostatní skladby:
+      // -> váha +1
+      // =========================================
+
+      // Zvyšujeme váhy pouze skladbám
+      // z aktuálně vybraného rozsahu.
+
       skladby.forEach(track => {
+        if (!ids.includes(track.id)) {
+          return;
+        }
+
         if (track.id === currentTrack.id) {
           trackWeights[track.id] = 0;
         } else {
@@ -321,6 +414,26 @@
       const fileNumber = String(currentTrack.id).padStart(2, "0");
       audioPlayer.src = `skladby/${fileNumber}.mp3`;
       audioPlayer.load();
+
+      // =========================================
+      // DEBUG INFO DO CONSOLE
+      // =========================================
+      //
+      // Ukazuje aktuální váhy skladeb.
+      // Vyšší číslo = větší šance.
+      //
+      // Otevři:
+      // F12 -> Console
+      // =========================================
+
+      console.clear();
+      console.log("=== ŠANCE SKLADEB ===");
+
+      skladby.forEach(track => {
+        console.log(
+          `${String(track.id).padStart(2, "0")} | ${track.name} | šance: ${trackWeights[track.id]}`
+        );
+      });
 
       nameEl.textContent = currentTrack.name;
       authorEl.textContent = currentTrack.author;
