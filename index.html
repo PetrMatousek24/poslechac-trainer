@@ -143,7 +143,7 @@
         placeholder="Např. 1-5 7-12 14-17"
       />
       <div class="help">
-        Zadávej rozsahy oddělené mezerou. Audio soubory budou načítány ze složky <strong>skladby</strong>.
+        Zadávej rozsahy oddělené mezerou. Můžete spustit a zastavit písničku <strong>spacebarem</strong> a dát další <strong>enterem</strong>.
       </div>
     </div>
 
@@ -330,6 +330,31 @@
       toggleTableBtn.textContent = isVisible
         ? "Zobrazit veškeré info ke skladbám"
         : "Skrýt tabulku skladeb";
+    });
+
+    document.addEventListener("keydown", (event) => {
+      const activeTag = document.activeElement.tagName.toLowerCase();
+
+      if (activeTag === "input") {
+        return;
+      }
+
+      if (event.code === "Space") {
+        event.preventDefault();
+
+        if (!audioPlayer.src) return;
+
+        if (audioPlayer.paused) {
+          audioPlayer.play();
+        } else {
+          audioPlayer.pause();
+        }
+      }
+
+      if (event.code === "Enter") {
+        event.preventDefault();
+        getRandomTrack();
+      }
     });
   </script>
 </body>
