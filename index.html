@@ -235,6 +235,12 @@
     let currentTrack = null;
     let previousTrackId = null;
 
+    const trackWeights = {};
+
+    skladby.forEach(track => {
+      trackWeights[track.id] = 1;
+    });
+
     function parseRanges(input) {
       const ranges = input.trim().split(/\s+/);
       const ids = new Set();
@@ -279,9 +285,35 @@
         availableTracks = availableTracks.filter(track => track.id !== previousTrackId);
       }
 
-      const randomIndex = Math.floor(Math.random() * availableTracks.length);
-      currentTrack = availableTracks[randomIndex];
+      const totalWeight = availableTracks.reduce(
+        (sum, track) => sum + trackWeights[track.id],
+        0
+      );
+
+      let randomValue = Math.random() * totalWeight;
+      let selectedTrack = availableTracks[0];
+
+      for (const track of availableTracks) {
+        randomValue -= trackWeights[track.id];
+
+        if (randomValue <= 0) {
+          selectedTrack = track;
+          break;
+        }
+      }
+
+      availableTracks = [selectedTrack];
+
+      currentTrack = availableTracks[0];
       previousTrackId = currentTrack.id;
+
+      skladby.forEach(track => {
+        if (track.id === currentTrack.id) {
+          trackWeights[track.id] = 0;
+        } else {
+          trackWeights[track.id] += 1;
+        }
+      });
 
       trackBox.style.display = "block";
       details.style.display = "none";
