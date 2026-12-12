@@ -23,7 +23,7 @@
 
     .container {
       width: 100%;
-      max-width: 700px;
+      max-width: 760px;
       background: #1f2937;
       border-radius: 18px;
       padding: 28px;
@@ -84,7 +84,7 @@
       font-weight: bold;
     }
 
-    button:hover {
+    button:hover:not(:disabled) {
       background: #1d4ed8;
     }
 
@@ -106,12 +106,6 @@
       margin-bottom: 10px;
     }
 
-    .track-number {
-      font-size: 2rem;
-      font-weight: bold;
-      margin-bottom: 18px;
-    }
-
     .details {
       display: none;
       margin-top: 16px;
@@ -129,6 +123,28 @@
       margin-top: 12px;
       font-weight: bold;
     }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #111827;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border: 1px solid #4b5563;
+      text-align: left;
+    }
+
+    th {
+      background: #374151;
+    }
+
+    td.num {
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -140,10 +156,10 @@
       <input
         type="text"
         id="rangeInput"
-        placeholder="Např. 1-5 7-12 14-17"
+        placeholder="Např. 1-5 7-12 14-20"
       />
       <div class="help">
-        Zadávej rozsahy oddělené mezerou. Můžete spustit a zastavit písničku <strong>spacebarem</strong> a dát další <strong>enterem</strong>.
+        Zadávej čísla nebo rozsahy oddělené mezerou (např. <code>1-10 15</code>). Přehrání/pauzu ovládáš <strong>mezerníkem</strong> a další skladbu vybereš <strong>Enterem</strong>.
       </div>
     </div>
 
@@ -160,12 +176,13 @@
       <audio id="audioPlayer" controls style="width: 100%; margin-top: 10px;"></audio>
 
       <div class="details" id="details">
+        <p><strong>Číslo:</strong> <span id="trackNum"></span></p>
         <p><strong>Název:</strong> <span id="name"></span></p>
         <p><strong>Autor:</strong> <span id="author"></span></p>
         <p><strong>Sloh:</strong> <span id="style"></span></p>
         <p><strong>Forma:</strong> <span id="form"></span></p>
       </div>
-          </div>
+    </div>
 
     <div style="margin-top: 24px;">
       <button id="toggleTableBtn" style="width: 100%;">
@@ -173,14 +190,14 @@
       </button>
 
       <div id="tableContainer" style="display: none; margin-top: 20px; overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; background: #111827; border-radius: 12px; overflow: hidden;">
+        <table>
           <thead>
-            <tr style="background: #374151;">
-              <th style="padding: 12px; border: 1px solid #4b5563;">#</th>
-              <th style="padding: 12px; border: 1px solid #4b5563;">Název</th>
-              <th style="padding: 12px; border: 1px solid #4b5563;">Autor</th>
-              <th style="padding: 12px; border: 1px solid #4b5563;">Sloh</th>
-              <th style="padding: 12px; border: 1px solid #4b5563;">Forma</th>
+            <tr>
+              <th style="text-align: center;">#</th>
+              <th>Název</th>
+              <th>Autor</th>
+              <th>Sloh</th>
+              <th>Forma</th>
             </tr>
           </thead>
           <tbody id="songsTableBody"></tbody>
@@ -188,55 +205,32 @@
       </div>
     </div>
   </div>
-    </div>
 
   <script>
-    // =========================================
-    // SEZNAM VŠECH SKLADEB
-    // =========================================
-    //
-    // Každá skladba obsahuje:
-    // - id = číslo skladby
-    // - name = název díla
-    // - author = autor
-    // - style = hudební sloh
-    // - form = hudební forma
-    //
-    // Audio soubory se načítají ze složky:
-    // skladby/01.mp3
-    // skladby/02.mp3
-    // atd.
-    // =========================================
-
     const skladby = [
-      { id: 1, name: "Sweet Little Angel", author: "B.B. King", style: "Blues", form: "Bluesová dvanáctka, Bluesová píseň" },
-      { id: 2, name: "Whole Lotta Love", author: "Led Zeppelin", style: "Hard rock", form: "Rocková píseň" },
-      { id: 3, name: "All Along the Watchtower", author: "Jimi Hendrix", style: "Psychedelický rock", form: "Rocková píseň" },
-      { id: 4, name: "Variace na renesanční téma", author: "Vladimír Mišík", style: "Big beat / Rock", form: "Rocková balada" },
-      { id: 5, name: "No Woman No Cry", author: "Bob Marley", style: "Reggae", form: "Reggae píseň" },
-      { id: 6, name: "Anarchy in the UK", author: "Sex Pistols", style: "Punk rock", form: "Punková píseň" },
-      { id: 7, name: "Smells Like Teen Spirit", author: "Nirvana", style: "Grunge", form: "Rocková píseň" },
-      { id: 8, name: "Rosa na kolejích", author: "Wabi Daněk", style: "Folk / Trampská píseň", form: "Trampská píseň" },
-      { id: 9, name: "Dítě a kouzla – Kočičí duet", author: "Maurice Ravel", style: "Impresionismus", form: "Opera" },
-      { id: 10, name: "Koncert pro housle a orchestr e moll", author: "Felix Mendelssohn-Bartholdy", style: "Romantismus", form: "Instrumentální koncert" },
-      { id: 11, name: "Menuet", author: "Jan Křtitel Vaňhal", style: "Klasicismus", form: "Menuet" },
-      { id: 12, name: "Čarostřelec – Sbor myslivců", author: "Carl Maria von Weber", style: "Romantismus", form: "Sbor z opery" },
-      { id: 13, name: "Lazebník sevillský – Duet", author: "Gioacchino Rossini", style: "Klasicismus / Romantismus", form: "Opera / Duet" },
-      { id: 14, name: "Smyčcový kvartet e moll ‘Z mého života’", author: "Bedřich Smetana", style: "Romantismus", form: "Smyčcový kvartet" },
-      { id: 15, name: "Netopýr", author: "Johann Strauss ml.", style: "Romantismus", form: "Opereta" },
-      { id: 16, name: "Pět orchestrálních kusů", author: "Arnold Schoenberg", style: "Expresionismus / Moderna", form: "Orchestrální skladba" },
-      { id: 17, name: "Regina coeli", author: "Bohuslav Matěj Černohorský", style: "Baroko", form: "Duchovní moteto" },
-      { id: 18, name: "Ukázka Dixieland", author: "Neuvedeno", style: "Jazz (Dixieland)", form: "Jazzová skladba" },
-      { id: 19, name: "Notredamská mše – Kyrie", author: "Guillaume de Machaut", style: "Středověk (Ars nova)", form: "Mše" },
-      { id: 20, name: "Čtvero ročních období – Podzim", author: "Antonio Vivaldi", style: "Baroko", form: "Houslový koncert" }
+      { id: 1, name: "Klavírní koncert b moll", author: "Petr Iljič Čajkovskij", style: "Romantismus", form: "Koncert" },
+      { id: 2, name: "Lásko prokletá", author: "Hana Hegerová", style: "Šanson", form: "Píseň" },
+      { id: 3, name: "Polonéza A dur", author: "Fryderyk Chopin", style: "Romantismus", form: "Stylizovaný tanec" },
+      { id: 4, name: "Billie Jean", author: "Michael Jackson", style: "Pop", form: "Píseň" },
+      { id: 5, name: "House of the Rising Sun", author: "The Animals", style: "Rock, folk rock", form: "Rocková píseň" },
+      { id: 6, name: "Árie Královny noci z opery Kouzelná flétna", author: "Wolfgang Amadeus Mozart", style: "Klasicismus", form: "Operní árie, opera" },
+      { id: 7, name: "Carmina Burana", author: "Carl Orff", style: "Hudba 20. století", form: "Světská kantáta" },
+      { id: 8, name: "Let čmeláka", author: "Nikolaj Rimskij-Korsakov", style: "Romantismus", form: "Předehra, orchestrální scherzo" },
+      { id: 9, name: "Duet z opery La traviata", author: "Giuseppe Verdi", style: "Romantismus", form: "Operní duet, opera" },
+      { id: 10, name: "Předehra k opeře Carmen", author: "Georges Bizet", style: "Romantismus", form: "Opera, orchestrální" },
+      { id: 11, name: "The Sound of Silence", author: "Simon & Garfunkel", style: "Folk rock", form: "Folk-rocková píseň" },
+      { id: 12, name: "Snění", author: "Robert Schumann", style: "Romantismus", form: "Charakteristický kus, klavírní miniatura" },
+      { id: 13, name: "Promenáda z cyklu Obrázky z výstavy", author: "Modest Petrovič Musorgskij", style: "Romantismus", form: "Programní suita" },
+      { id: 14, name: "Árie Ježibaby z opery Rusalka", author: "Antonín Dvořák", style: "Romantismus", form: "Operní árie, opera" },
+      { id: 15, name: "Turecký pochod", author: "Wolfgang Amadeus Mozart", style: "Klasicismus", form: "Rondo, stylizovaný pochod" },
+      { id: 16, name: "Lampa", author: "Marta Kubišová", style: "Pop, šanson", form: "Píseň" },
+      { id: 17, name: "Song krále Heroda z muzikálu Jesus Christ Superstar", author: "Andrew Lloyd Webber", style: "Muzikál", form: "Muzikálová píseň" },
+      { id: 18, name: "Tak pravil Zarathustra (1. část)", author: "Richard Strauss", style: "Novoromantismus / romantismus", form: "Symfonická báseň" },
+      { id: 19, name: "Sen lásky", author: "Franz Liszt", style: "Romantismus", form: "Nokturno" },
+      { id: 20, name: "Árie z opery Lazebník sevilský", author: "Gioacchino Rossini", style: "Klasicismus", form: "Operní árie, opera" }
     ];
 
     const rangeInput = document.getElementById("rangeInput");
-
-    // Uchovává poslední zadaný rozsah.
-    // Pokud uživatel rozsah změní,
-    // váhy se resetují.
-    let lastRangeValue = "";
     const randomBtn = document.getElementById("randomBtn");
     const showBtn = document.getElementById("showBtn");
     const nextBtn = document.getElementById("nextBtn");
@@ -248,101 +242,64 @@
     const details = document.getElementById("details");
     const audioPlayer = document.getElementById("audioPlayer");
 
+    const trackNumEl = document.getElementById("trackNum");
     const nameEl = document.getElementById("name");
     const authorEl = document.getElementById("author");
     const styleEl = document.getElementById("style");
     const formEl = document.getElementById("form");
     const errorEl = document.getElementById("error");
 
+    let lastRangeValue = "";
     let currentTrack = null;
     let previousTrackId = null;
 
     const trackWeights = {};
-
     skladby.forEach(track => {
       trackWeights[track.id] = 1;
     });
 
-    // =========================================
-    // FUNKCE PRO ZPRACOVÁNÍ ROZSAHŮ
-    // =========================================
-    //
-    // Převádí text typu:
-    // "1-5 7-10"
-    //
-    // na pole:
-    // [1,2,3,4,5,7,8,9,10]
-    // =========================================
-
     function parseRanges(input) {
-      const ranges = input.trim().split(/\s+/);
+      if (!input.trim()) return null;
+
+      const tokens = input.trim().split(/\s+/);
       const ids = new Set();
 
-      for (const range of ranges) {
-        const match = range.match(/^(\d+)-(\d+)$/);
+      for (const token of tokens) {
+        const rangeMatch = token.match(/^(\d+)-(\d+)$/);
+        const singleMatch = token.match(/^(\d+)$/);
 
-        if (!match) {
-          return null;
-        }
+        if (rangeMatch) {
+          let start = parseInt(rangeMatch[1], 10);
+          let end = parseInt(rangeMatch[2], 10);
+          if (start > end) [start, end] = [end, start];
 
-        let start = parseInt(match[1]);
-        let end = parseInt(match[2]);
-
-        if (start > end) {
-          [start, end] = [end, start];
-        }
-
-        for (let i = start; i <= end; i++) {
-          if (i >= 1 && i <= skladby.length) {
-            ids.add(i);
+          for (let i = start; i <= end; i++) {
+            if (i >= 1 && i <= skladby.length) {
+              ids.add(i);
+            }
           }
+        } else if (singleMatch) {
+          const num = parseInt(singleMatch[1], 10);
+          if (num >= 1 && num <= skladby.length) {
+            ids.add(num);
+          }
+        } else {
+          return null;
         }
       }
 
       return [...ids];
     }
 
-    // =========================================
-    // VÝBĚR NÁHODNÉ SKLADBY
-    // =========================================
-    //
-    // Funguje pomocí vah.
-    //
-    // Každá skladba má určitou šanci.
-    // Pokud skladba dlouho nehrála,
-    // její váha roste.
-    //
-    // Po přehrání skladby:
-    // - její váha spadne na 0
-    // - ostatní skladby dostanou +1
-    //
-    // Díky tomu:
-    // - skladby nejsou úplně náhodné
-    // - ale ani předvídatelné
-    // - a rozložení je vyváženější
-    // =========================================
-
     function getRandomTrack() {
       errorEl.textContent = "";
 
       const currentRangeValue = rangeInput.value.trim();
 
-      // =========================================
-      // RESET VAH PŘI ZMĚNĚ ROZSAHU
-      // =========================================
-      //
-      // Pokud uživatel změní rozsah skladeb,
-      // všechny váhy se vrátí na 1.
-      //
-      // Díky tomu nový rozsah nezačne
-      // mít extrémní prioritu.
-      // =========================================
-
       if (currentRangeValue !== lastRangeValue) {
         skladby.forEach(track => {
           trackWeights[track.id] = 1;
         });
-
         previousTrackId = null;
         lastRangeValue = currentRangeValue;
       }
@@ -350,7 +307,7 @@
       const ids = parseRanges(currentRangeValue);
 
       if (!ids || ids.length === 0) {
-        errorEl.textContent = "Neplatné rozmezí skladeb.";
+        errorEl.textContent = `Neplatné rozmezí skladeb. Zadej čísla nebo rozsahy v rozmezí 1–${skladby.length}.`;
         return;
       }
 
@@ -370,42 +327,18 @@
 
       for (const track of availableTracks) {
         randomValue -= trackWeights[track.id];
-
         if (randomValue <= 0) {
           selectedTrack = track;
           break;
         }
       }
 
-      availableTracks = [selectedTrack];
-
-      currentTrack = availableTracks[0];
+      currentTrack = selectedTrack;
       previousTrackId = currentTrack.id;
 
-      // =========================================
-      // AKTUALIZACE VAH
-      // =========================================
-      //
-      // Právě zahraná skladba:
-      // -> váha = 0
-      //
-      // Ostatní skladby:
-      // -> váha +1
-      // =========================================
-
-      // Zvyšujeme váhy pouze skladbám
-      // z aktuálně vybraného rozsahu.
-
       skladby.forEach(track => {
-        if (!ids.includes(track.id)) {
-          return;
-        }
-
-        if (track.id === currentTrack.id) {
-          trackWeights[track.id] = 0;
-        } else {
-          trackWeights[track.id] += 1;
-        }
+        if (!ids.includes(track.id)) return;
+        trackWeights[track.id] = track.id === currentTrack.id ? 0 : trackWeights[track.id] + 1;
       });
 
       trackBox.style.display = "block";
@@ -415,26 +348,7 @@
       audioPlayer.src = `skladby/${fileNumber}.mp3`;
       audioPlayer.load();
 
-      // =========================================
-      // DEBUG INFO DO CONSOLE
-      // =========================================
-      //
-      // Ukazuje aktuální váhy skladeb.
-      // Vyšší číslo = větší šance.
-      //
-      // Otevři:
-      // F12 -> Console
-      // =========================================
-
-      console.clear();
-      console.log("=== ŠANCE SKLADEB ===");
-
-      skladby.forEach(track => {
-        console.log(
-          `${String(track.id).padStart(2, "0")} | ${track.name} | šance: ${trackWeights[track.id]}`
-        );
-      });
-
+      trackNumEl.textContent = currentTrack.id;
       nameEl.textContent = currentTrack.name;
       authorEl.textContent = currentTrack.author;
       styleEl.textContent = currentTrack.style;
@@ -445,7 +359,6 @@
     }
 
     randomBtn.addEventListener("click", getRandomTrack);
-
     nextBtn.addEventListener("click", getRandomTrack);
 
     showBtn.addEventListener("click", () => {
@@ -455,23 +368,19 @@
 
     skladby.forEach(track => {
       const row = document.createElement("tr");
-
       row.innerHTML = `
-        <td style="padding: 10px; border: 1px solid #4b5563; text-align: center;">${track.id}</td>
-        <td style="padding: 10px; border: 1px solid #4b5563;">${track.name}</td>
-        <td style="padding: 10px; border: 1px solid #4b5563;">${track.author}</td>
-        <td style="padding: 10px; border: 1px solid #4b5563;">${track.style}</td>
-        <td style="padding: 10px; border: 1px solid #4b5563;">${track.form}</td>
+        <td class="num">${track.id}</td>
+        <td>${track.name}</td>
+        <td>${track.author}</td>
+        <td>${track.style}</td>
+        <td>${track.form}</td>
       `;
-
       songsTableBody.appendChild(row);
     });
 
     toggleTableBtn.addEventListener("click", () => {
       const isVisible = tableContainer.style.display === "block";
-
       tableContainer.style.display = isVisible ? "none" : "block";
-
       toggleTableBtn.textContent = isVisible
         ? "Zobrazit veškeré info ke skladbám"
         : "Skrýt tabulku skladeb";
@@ -479,16 +388,11 @@
 
     document.addEventListener("keydown", (event) => {
       const activeTag = document.activeElement.tagName.toLowerCase();
-
-      if (activeTag === "input") {
-        return;
-      }
+      if (activeTag === "input") return;
 
       if (event.code === "Space") {
         event.preventDefault();
-
         if (!audioPlayer.src) return;
-
         if (audioPlayer.paused) {
           audioPlayer.play();
         } else {
